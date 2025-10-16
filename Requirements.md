@@ -2,6 +2,8 @@
 
 ## 🧾 Glossary
 
+- **Guest** – A non-registered user who can perform searches (abstract or keyword) but cannot save queries or receive recommendation emails.  
+- **Subscriber** – A registered user who has confirmed their email and receives weekly personalized recommendations based on subscribed queries.  
 - **Abstract Search** – Function allowing users to find research papers by pasting one or more abstract texts.  
 - **Keyword Search** – Function allowing users to input multiple thematic tags in the same query form.  
 - **Unified Query** – A hybrid input combining abstracts and keywords, forming a single semantic search vector.  
