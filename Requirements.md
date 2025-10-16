@@ -75,6 +75,7 @@
 
 </details>
 
+<details>
 <summary>1.1.2.3 Query Management</summary>
 
 - 1.1.2.3.1 Users shall view all subscribed queries in a consolidated management dashboard.  
