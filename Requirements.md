@@ -2,18 +2,20 @@
 
 ## 🧾 Glossary
 
-- **Abstract Search**: Function allowing users to find research papers by pasting a paragraph or abstract text.  
-- **Article Card**: Visual component displaying title, authors, publication year, abstract snippet, and relevance score.  
-- **Cosine Similarity**: A measure of similarity between user query embeddings and paper embeddings.  
-- **Embedding Model**: Machine learning model used to represent text as vectors for semantic comparison.  
-- **Guest**: User who can perform searches without subscribing.  
-- **Keyword Search**: Function allowing users to input multiple thematic tags for paper discovery.  
-- **OpenAlex API**: Open academic database providing metadata on papers, authors, and journals.  
-- **Recommendation Engine**: System that generates personalized article suggestions for subscribers.  
-- **Subscriber**: User who provides an email address to receive weekly recommendations.  
-- **Subscription List**: Page displaying all followed papers with management options.  
-- **Unsubscribe Modal**: Confirmation dialog to prevent accidental unsubscriptions.  
-- **Weekly Email**: Personalized email containing top recommended research papers.  
+- **Abstract Search** – Function allowing users to find research papers by pasting one or more abstract texts.  
+- **Keyword Search** – Function allowing users to input multiple thematic tags in the same query form.  
+- **Unified Query** – A hybrid input combining abstracts and keywords, forming a single semantic search vector.  
+- **Subscribed Query** – A saved combination of abstracts and keywords generating weekly recommendations (replacing per-paper subscriptions).  
+- **Article Card** – Component displaying title, authors, venue, publication year, abstract snippet, and relevance score.  
+- **Cosine Similarity** – Metric measuring similarity between user query embeddings and paper embeddings.  
+- **Embedding Model** – Transformer-based model encoding text into vector space for semantic matching.  
+- **OpenAlex API** – External open-access academic database providing metadata on papers, authors, and journals.  
+- **Recommendation Engine** – Module ranking and suggesting new research papers to subscribers based on query similarity.  
+- **Subscriber** – User providing an email to receive weekly personalized recommendations.  
+- **Unsubscribe Modal** – Confirmation dialog preventing accidental removal of a subscribed query.  
+- **Weekly Email** – Personalized HTML message summarizing top new papers related to each subscribed query.  
+- **Query Editor** – Interface for updating abstracts and keywords within an existing subscribed query.  
+
 
 ---
 
@@ -24,20 +26,22 @@
 #### 1.1.1 Guest Requirements
 
 <details>
-<summary>1.1.1.1 Search Functionality</summary>
+<summary>1.1.1.1 Unified Search Functionality</summary>
 
-- 1.1.1.1.1 Guests shall be able to search for papers using either **abstract text** or **keywords**.  
-- 1.1.1.1.2 Guests shall view results ranked by **cosine similarity** (relevance score).  
-- 1.1.1.1.3 Abstracts shall be truncated with “…” to improve readability.  
-- 1.1.1.1.4 Guests shall be able to subscribe to papers but shall not receive weekly recommendation emails.  
-
+- 1.1.1.1.1 Guests shall perform searches using a **single unified input** that accepts both abstracts and keywords.  
+- 1.1.1.1.2 Each query may contain multiple abstracts and multiple keywords simultaneously.  
+- 1.1.1.1.3 The system shall generate a single embedding representation combining both input types.  
+- 1.1.1.1.4 Search results shall be ranked by **cosine similarity (0–1)** converted into a percentage score.  
+  
 </details>
 
 <details>
-<summary>1.1.1.2 Paper View</summary>
+<summary>1.1.1.2 Paper Results</summary>
 
-- 1.1.1.2.1 Guests shall access paper titles linking to their OpenAlex or DOI page.  
- 
+- 1.1.1.2.1 Each result card shall include **title, authors, venue, year, citation count, and relevance score**.  
+- 1.1.1.2.2 Clicking the title shall open the paper’s **DOI or OpenAlex** page in a new tab.  
+- 1.1.1.2.3 **Good Match is user-marked:** Users can manually **mark/unmark** any result as *Good Match* via a toggle button. 
+- 1.1.1.2.4 Guests shall not be able to subscribe to queries until email confirmation.  
 
 </details>
 
@@ -48,20 +52,36 @@
 <details>
 <summary>1.1.2.1 Subscription Flow</summary>
 
-- 1.1.2.1.1 Users shall be able to subscribe by entering a valid email address.  
-- 1.1.2.1.2 Subscription shall require a **double opt-in** email confirmation.  
-- 1.1.2.1.3 Subscribers shall manage subscriptions via a **My Subscriptions** page.  
-- 1.1.2.1.4 Unsubscribe actions shall require confirmation through a modal window.  
+- 1.1.2.1.1 Users shall subscribe by providing a **query name** and valid email address.  
+- 1.1.2.1.2 Subscription shall follow a **double opt-in verification** process via email.  
+- 1.1.2.1.3 Subscriptions shall store **abstracts and keywords** as part of a unified query.  
+- 1.1.2.1.4 Weekly recommendations shall be based on **semantic similarity to the subscribed query**, not individual papers.  
+- 1.1.2.1.5 Users shall manage their saved queries via the **My Subscribed Searches** page.  
+- 1.1.2.1.6 Unsubscribe actions shall require explicit confirmation in a modal window.  
+- 1.1.2.1.7 Successful unsubscription shall trigger a green **“Subscription removed”** alert.  
 
 </details>
 
 <details>
-<summary>1.1.2.2 Personalized Recommendations</summary>
+<summary>1.1.2.2 Personalized Recommendations</summary> 
 
-- 1.1.2.2.1 Subscribers shall receive weekly personalized emails containing up to 5 recommended papers.  
-- 1.1.2.2.2 Recommended papers shall be selected based on **cosine similarity** between followed articles and new entries.  
-- 1.1.2.2.3 Each recommendation email shall include paper title, year, relevance score, and DOI link.  
+- 1.1.2.2.1 Subscribers shall receive weekly emails containing up to **5 top relevant new papers**.  
+- 1.1.2.2.2 Recommendations shall be derived via **cosine similarity** between stored queries and new indexed papers.  
+- 1.1.2.2.3 Each recommendation shall include **title, year, authors, venue, similarity %, and DOI link**.  
+- 1.1.2.2.4 Emails shall include sections:  
+  - *New This Week* – newly indexed papers.  
+  - *Relevant From Archive* – historically related papers.  
+- 1.1.2.2.5 A button labeled **“View My Subscribed Papers”** shall link to the user’s subscription dashboard.  
 
+</details>
+
+<summary>1.1.2.3 Query Management</summary>
+
+- 1.1.2.3.1 Users shall view all subscribed queries in a consolidated management dashboard.  
+- 1.1.2.3.2 Each entry shall list **abstracts**, **keywords**, and **Good Matches**.  
+- 1.1.2.3.3 Users shall edit existing queries through the **Edit Query Modal**, enabling updates to abstracts and keywords.  
+- 1.1.2.3.4 Unsubscribing shall remove the entire query, not individual papers.   
+- 1.1.2.3.5 Removing a Good Match from a subscribed query shall use a **two-step confirmation** (prompt → confirm) to prevent accidental deletion.
 </details>
 
 ---
@@ -69,38 +89,41 @@
 ### 1.2 System Requirements
 
 <details>
-<summary>1.2.1 Main Page</summary>
+<summary>1.2.1 Main Page</summary> 
 
-- 1.2.1.1 The main page shall include two search modes: **Abstract Search** and **Keyword Search**.  
-- 1.2.1.2 The interface shall be fully responsive and optimized for desktop and mobile.  
-
+- 1.2.1.1 The main interface shall feature a unified form containing both **Abstracts** and **Keywords** fields.  
+- 1.2.1.2 Abstracts shall support adding and removing multiple entries dynamically.  
+- 1.2.1.3 Keywords shall be represented as **removable tag elements**.  
+- 1.2.1.4 The interface shall include example query suggestions under the search box.  
+- 1.2.1.5 The layout shall be responsive and mobile-friendly.  
 
 </details>
 
 <details>
-<summary>1.2.2 Search Results</summary>
+<summary>1.2.2 Search Results</summary>  
 
-- 1.2.2.1 Each result card shall include title, authors, year, abstract snippet, and relevance score.  
-- 1.2.2.2 Logged-in subscribers shall see a **Subscribe** button under each card.  
-- 1.2.2.3 Metadata shall be retrieved from the **OpenAlex API** and ranked using the embedding model.  
+- 1.2.2.1 Each paper result shall display metadata, similarity %, and an optional **Subscribe** button for verified users.  
+- 1.2.2.2 Results shall include badges for **Open Access** status.  
+- 1.2.2.3 Data shall be fetched from the **OpenAlex API**, processed through the embedding model, and ranked.  
 
 </details>
 
 <details>
 <summary>1.2.3 Email Notifications</summary>
-
-- 1.2.3.1 Weekly recommendation emails shall be automatically generated for active subscribers.  
-- 1.2.3.2 Each email shall include 5 papers similar to user interests, ranked by similarity.  
-- 1.2.3.3 Email design shall follow a responsive HTML template for consistent appearance.  
+ 
+- 1.2.3.1 Each email shall include the user’s saved abstracts, keywords, and top matches.  
+- 1.2.3.2 HTML templates shall be responsive (max width: 700 px).  
+- 1.2.3.3 The footer shall include links to **View My Subscribed Papers** and **Unsubscribe**.  
 
 </details>
 
 <details>
 <summary>1.2.4 Subscription Management</summary>
-
-- 1.2.4.1 The **My Subscriptions** page shall display all followed articles.  
-- 1.2.4.2 Unsubscribe requests shall trigger a confirmation modal.  
-- 1.2.4.3 When all subscriptions are removed, an empty state shall appear with a “Start Searching” button.  
+ 
+- 1.2.4.1 The **My Subscribed Searches** page shall display all active queries with date of subscription.  
+- 1.2.4.2 Users shall edit abstracts and keywords in place using a modal dialog.  
+- 1.2.4.3 The **Unsubscribe Modal** shall confirm user intent before deletion.  
+- 1.2.4.4 A success message (“Subscription removed”) shall appear immediately after confirmation.  
 
 </details>
 
@@ -119,9 +142,9 @@
 <details>
 <summary>2.2 Usability & Accessibility</summary>
 
-- 2.2.1 The interface shall follow a clean, minimal design using Tailwind CSS.  
-- 2.2.2 Color contrast and font sizes shall comply with WCAG 2.1 AA standards.  
-- 2.2.3 The web app shall support UTF-8 and English language only.  
+- 2.2.1 The UI shall follow **HCI best practices** for clarity, feedback, and consistency.  
+- 2.2.2 Colors, contrasts, and font sizes shall comply with **WCAG 2.1 AA** standards.  
+- 2.2.3 The design system shall use **Tailwind CSS** components.  
 
 </details>
 
