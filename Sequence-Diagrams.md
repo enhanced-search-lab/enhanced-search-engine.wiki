@@ -49,3 +49,25 @@ sequenceDiagram
     UI->>API: (Optional) POST /good-match {workId, marked}
     API-->>UI: 200 OK (persist user flag)
 ```
+
+```mermaid
+
+sequenceDiagram
+    title Proxima – Make Search (Conceptual Flow)
+
+    participant User
+    participant Interface as Proxima UI
+    participant System as Search Engine
+    participant Source as OpenAlex API
+
+    User->>Interface: Enter Abstract(s) and Keyword(s)
+    Interface->>Interface: Validate input, prevent duplicates
+    Interface->>System: Send search request (combined query)
+    System->>System: Process text → generate embeddings
+    System->>Source: Retrieve related papers metadata
+    Source-->>System: Return papers (title, authors, year, abstract)
+    System-->>Interface: Return ranked list by similarity
+    Interface-->>User: Display search results (titles, abstracts, relevance)
+    User->>Interface: Mark "Good Match" papers manually
+    Interface->>System: Save Good Match state (optional)
+```
