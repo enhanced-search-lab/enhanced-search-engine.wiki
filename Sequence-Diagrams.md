@@ -170,30 +170,43 @@ sequenceDiagram
         UI-->>U: Remove item from list + success toast
     end
 ```
+
 # **Double Opt-In (Mail Instructions)**
+
 ```mermaid
 sequenceDiagram
-    title Proxima – Double Opt-In (Mail Instructions)
+    title Proxima – Double Opt-In (Happy Path + One Error Example)
 
     participant User
     participant UI as Proxima UI
     participant SUB as Subscription Service
-    participant MAIL as Mailer (ESP)
+    participant MAIL as Mailer
     participant TOK as Token Store
 
-    User->>UI: Submit Subscribe (name + email + query)
-    UI->>SUB: POST /subscribe {name, email, queryData}
-    SUB->>TOK: Create confirm token (TTL)
-    SUB->>MAIL: Send confirmation email (confirm link with token)
+    User->>UI: Submit Subscribe (name, email, query)
+    UI->>SUB: POST /subscribe
+    SUB->>TOK: Create confirm token
+    TOK-->>SUB: OK
+    SUB->>MAIL: Send confirmation email
     MAIL-->>User: Deliver "Confirm your subscription" email
 
     User->>MAIL: Click "Confirm Subscription"
-    MAIL->>SUB: GET /confirm?token=XYZ
-    SUB->>TOK: Validate token (not expired, unused)
-    TOK-->>SUB: OK
-    SUB-->>UI: 302 /subscribed (activated)
-    UI-->>User: Show "Subscription activated" message
+    MAIL->>SUB: GET /confirm?token=...
+    SUB->>TOK: Validate token
+
+    alt Token expired (example error)
+        TOK-->>SUB: Expired
+        SUB-->>UI: 302 /confirm/error?reason=expired
+        UI-->>User: Show "Link expired" and "Resend" option
+    else Token valid
+        TOK-->>SUB: OK
+        SUB-->>UI: 302 /subscribed
+        UI-->>User: Show "Subscription activated"
+        SUB->>TOK: Mark token used
+    end
+
 ```
+
 # **Weekly Recommendation Email**
 ```mermaid
 sequenceDiagram
@@ -215,7 +228,9 @@ sequenceDiagram
     TMP-->>REC: HTML email (responsive)
     REC->>MAIL: Send email(batch)
     MAIL-->>User: Deliver "Weekly Papers for <Query Name>"
+
 ```
+
 # **Email Links**
 ```mermaid
 sequenceDiagram
@@ -330,6 +345,8 @@ sequenceDiagram
     UI-->>U: Show success ("Subscription reactivated")
 
 ```
+
+
 
 
 
