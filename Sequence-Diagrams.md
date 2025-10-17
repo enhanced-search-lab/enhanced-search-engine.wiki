@@ -102,36 +102,44 @@ sequenceDiagram
 ```
 
 
-# **Good Match (Search Results: Mark/Unmark)**
+# **Good Match**
 
 ```mermaid
 sequenceDiagram
-    title Proxima – Good Match (Search Results: Mark/Unmark)
+    title Proxima – Good Match (Search Results: Auth + Mark)
 
     participant U as User
     participant UI as Search Results UI
-    participant BE as Backend (optional)
+    participant BE as Backend (Auth + API)
     participant LS as LocalStorage
 
+    %% ── On page load / first interaction: determine user type & initial state ──
+    U->>UI: Open Search Results / First Button Hover/Click
+    UI->>BE: GET /session (whoAmI? includes subscription status)
+    alt Logged in & subscription active
+        BE-->>UI: 200 OK { userId, subscribed:true }
+        UI->>BE: GET /good-match?workId
+        BE-->>UI: 200 OK { marked: true|false }
+        UI-->>U: Render button based on server state
+    else Guest (not verified) or No active subscription
+        BE-->>UI: 200 OK { subscribed:false } or 401 (unauthenticated)
+        UI->>LS: Read goodMatch(workId)
+        LS-->>UI: true|false (or null)
+        UI-->>U: Render button based on local state
+    end
+
+    %% ── Primary action: Mark as Good Match ──
     U->>UI: Click "Mark as Good Match"
-    alt Guest (not verified)
+    alt Guest (subscribed:false)
         UI->>LS: Save goodMatch(workId)=true
         UI-->>U: Update button → "Good Match ✓"
-    else Subscriber (verified)
-        UI->>BE: POST /good-match {workId, marked:true}
+    else Subscriber (subscribed:true)
+        UI->>BE: POST /good-match { workId, marked:true }
         BE-->>UI: 200 OK
         UI-->>U: Update button → "Good Match ✓"
     end
 
-    U->>UI: Click again to Unmark
-    alt Guest
-        UI->>LS: Save goodMatch(workId)=false (remove)
-        UI-->>U: Revert button → "Mark as Good Match"
-    else Subscriber
-        UI->>BE: POST /good-match {workId, marked:false}
-        BE-->>UI: 200 OK
-        UI-->>U: Revert button → "Mark as Good Match"
-    end
+
 ```
 # **Good Match (Subscribed Search: Two-step Removal)**
 
@@ -322,3 +330,6 @@ sequenceDiagram
     UI-->>U: Show success ("Subscription reactivated")
 
 ```
+
+
+
