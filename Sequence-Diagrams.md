@@ -144,7 +144,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    title Proxima – Double Opt-In (Happy Path + One Error Example)
+    title Proxima – Double Opt-In 
 
     participant User
     participant UI as Proxima UI
