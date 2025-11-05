@@ -2,58 +2,7 @@
 
 ```mermaid
 sequenceDiagram
-    title Proxima – Unified Search (Abstract + Keywords)
-
-    participant U as User
-    participant UI as Browser (Search UI)
-    participant API as Backend API (/search)
-    participant EMB as Embedding Service
-    participant VEC as Vector Index (ANN)
-    participant OAX as OpenAlex API
-    participant C as Cache (Query/Results)
-
-    %% 1) Input & Submit
-    U->>UI: Enter multiple Abstracts & Keywords\nClick "Search"
-    UI->>UI: Validate input, dedupe keywords\n(build query payload)
-    UI->>API: POST /search {abstracts[], keywords[], topK, page}
-
-    %% 2) Cache Check
-    API->>API: Compute queryHash (abstracts+keywords+params)
-    API->>C: GET results(queryHash, page)
-    alt Cache HIT
-        C-->>API: Cached results + metadata
-        API-->>UI: 200 OK (ranked papers + pagination)
-        UI-->>U: Render cards (title, authors, year, OA badge, rel%)
-    else Cache MISS
-        %% 3) Embedding & Retrieval
-        API->>EMB: Embed abstracts & keywords (unified vector)
-        EMB-->>API: queryEmbedding
-
-        API->>VEC: ANN search(queryEmbedding, topK')
-        VEC-->>API: candidateIDs + approx scores
-
-        %% 4) Metadata Enrichment
-        API->>OAX: GET /works?ids=candidateIDs
-        OAX-->>API: works metadata (title, authors, year, OA, DOI, citations)
-
-        %% 5) Re-ranking & Paging
-        API->>API: Compute exact cosine similarity\nre-rank, paginate
-        API->>C: PUT results(queryHash, page) (TTL)
-        API-->>UI: 200 OK (ranked papers + pagination)
-        UI-->>U: Render cards (title, authors, year, OA badge, rel%)
-    end
-
-    %% 6) Optional UI actions
-    U->>UI: Toggle "Show more/less" (abstract preview)
-    U->>UI: (If logged-in) Mark/Unmark Good Match (client state)
-    UI->>API: (Optional) POST /good-match {workId, marked}
-    API-->>UI: 200 OK (persist user flag)
-```
-
-```mermaid
-
-sequenceDiagram
-    title Proxima – Make Search (Conceptual Flow)
+    title Proxima – Make Search 
 
     participant User
     participant Interface as Proxima UI
@@ -70,14 +19,22 @@ sequenceDiagram
     Interface-->>User: Display search results (titles, abstracts, relevance)
     User->>Interface: Mark "Good Match" papers manually
     Interface->>System: Save Good Match state (optional)
+
+    %% Error Handling
+    alt API Timeout or Network Error
+        System-->>Interface: 504 Gateway Timeout
+        Interface-->>User: Display “Search temporarily unavailable”
+    else No Results Found
+        System-->>Interface: Empty list
+        Interface-->>User: Show “No matching papers found.”
+    end
 ```
 # **Subscribe**
 
 ```mermaid
 
-
 sequenceDiagram
-    title Proxima – Subscribe to Query (Conceptual Flow)
+    title Proxima – Subscribe to Query 
 
     participant User
     participant UI as Proxima Interface
@@ -91,14 +48,21 @@ sequenceDiagram
 
     Backend->>Backend: Store subscription as “pending confirmation”
     Backend->>Mail: Send confirmation email (double opt-in link)
-
     Mail-->>User: Deliver confirmation email
-    User->>Mail: Click “Confirm Subscription” link
+    User->>Mail: Click “Confirm Subscription”
     Mail->>Backend: GET /confirm?token=xyz
     Backend->>Backend: Verify token → activate subscription
 
     Backend-->>UI: Return success message
     UI-->>User: Show confirmation alert (“Subscription activated!”)
+
+    %% Error Handling
+    alt Invalid Email or Missing Consent
+        UI-->>User: Show “Please enter valid email and confirm consent.”
+    else Token Expired
+        Backend-->>User: Show “Your confirmation link has expired.”
+    end
+
 ```
 
 
@@ -153,22 +117,27 @@ sequenceDiagram
     participant BE as Backend
     participant DB as Store
 
-    U->>UI: Open "Subscribed Search" details
-    UI-->>U: Show list of Good Matches
-
-    U->>UI: Click "Remove Good Match"
-    UI->>MOD: Open two-step confirm (Are you sure?)
+    U->>UI: Open “Subscribed Search”
+    UI-->>U: Display list of Good Matches
+    U->>UI: Click “Remove Good Match”
+    UI->>MOD: Open confirm modal
     alt Cancel
-        MOD-->>UI: Dismiss
-        UI-->>U: No changes
+        MOD-->>UI: Dismiss modal
     else Confirm
         MOD-->>UI: Confirmed
         UI->>BE: POST /good-match/remove {queryId, workId}
-        BE->>DB: Delete user-flag (goodMatch=false)
+        BE->>DB: Delete user flag
         DB-->>BE: OK
         BE-->>UI: 200 OK
-        UI-->>U: Remove item from list + success toast
+        UI-->>U: Remove item + success toast
     end
+
+    %% Error Handling
+    alt Database Error
+        BE-->>UI: 500 Internal Error
+        UI-->>U: “Could not remove. Please retry.”
+    end
+
 ```
 
 # **Double Opt-In (Mail Instructions)**
@@ -212,68 +181,96 @@ sequenceDiagram
 sequenceDiagram
     title Proxima – Weekly Recommendation Email
 
-    participant CRON as Scheduler (Sun 08:00 UTC)
+    participant CRON as Scheduler
     participant REC as Recommendation Engine
     participant OAX as OpenAlex API
-    participant TMP as Email Template Renderer
-    participant MAIL as Mailer (ESP)
+    participant TMP as Template Renderer
+    participant MAIL as Mailer
     participant User
 
     CRON->>REC: Trigger weekly job
-    REC->>REC: For each Subscribed Query
-    REC->>OAX: Fetch candidate papers (new + archive)
-    OAX-->>REC: Works metadata (title, authors, year, OA, DOI)
-    REC->>REC: Compute similarity, rank top N
-    REC->>TMP: Build email payload (abstracts, keywords, good matches, top papers)
-    TMP-->>REC: HTML email (responsive)
-    REC->>MAIL: Send email(batch)
-    MAIL-->>User: Deliver "Weekly Papers for <Query Name>"
+    REC->>OAX: Fetch candidate papers
+    OAX-->>REC: Works metadata
+    REC->>REC: Compute similarity & rank
+    REC->>TMP: Build email
+    TMP-->>REC: Return HTML email
+    REC->>MAIL: Send batch
+    MAIL-->>User: Deliver weekly email
+
+    %% Error Handling
+    alt API unavailable
+        REC-->>MAIL: Skip batch
+    else Email delivery failure
+        MAIL-->>REC: Log bounce
+    end
 
 ```
 
 # **Email Links**
 ```mermaid
 sequenceDiagram
-    title Proxima – Email Links (View Online & DOI)
+    title Proxima – Email Links (View Subscriptions & View Paper via OpenAlex)
 
     participant User
     participant MAIL as Email Client
-    participant TRK as Link Tracker (optional)
     participant WEB as Proxima Web
-    participant DOI as DOI Resolver
+    participant TRK as Link Tracker (OpenAlex only)
+    participant OAX as OpenAlex
 
+    %% --- A) View My Subscribed Papers (NO tracking) ---
     User->>MAIL: Open weekly email
-    User->>MAIL: Click "View online"
-    MAIL->>TRK: GET /t/view?eid=E123&uid=U456
-    TRK->>WEB: 302 Redirect → /subscriptions/S1
-    WEB-->>User: Render "Subscribed Search" page
+    User->>MAIL: Click "View My Subscribed Papers"
+    MAIL->>WEB: GET /subscriptions
+    WEB-->>User: Render Subscriptions page
 
-    User->>MAIL: Click "Open via DOI" (paper link)
-    MAIL->>TRK: GET /t/doi?pid=W2143
-    TRK->>DOI: 302 Redirect → https://doi.org/...
-    DOI-->>User: Resolve to publisher/hosted page
+    %% --- B) View Paper (track & redirect ONLY to OpenAlex) ---
+    User->>MAIL: Click "View Paper"
+    MAIL->>TRK: GET /t/openalex?work_id=W123
+    TRK->>OAX: 302 Redirect → https://openalex.org/W123
+    OAX-->>User: Open paper page on OpenAlex
+
+    %% --- Error handling (only for the tracked OpenAlex link) ---
+    alt Expired/invalid tracking link
+        TRK-->>User: Show "Link invalid or expired"
+    else Unknown work_id
+        TRK-->>User: Show "Paper not found"
+    end
+
 ```
 
 # **Unsubscribe from Email Footer**
 ```mermaid
 sequenceDiagram
-    title Proxima – Unsubscribe from Email Footer
+    title Proxima – Unsubscribe from Email Footer 
 
     participant User
     participant MAIL as Email Client
-    participant TRK as Link Tracker (optional)
+    participant WEB as Proxima Web
     participant SUB as Subscription Service
-    participant DB as Store
+    participant DB as Data Store
 
+    %% User initiates unsubscribe
     User->>MAIL: Click "Unsubscribe"
-    MAIL->>TRK: GET /t/unsub?sid=S1&uid=U456
-    TRK->>SUB: 302 Redirect → /unsubscribe?sid=S1
-    SUB-->>User: Show confirm modal/page
+    MAIL->>WEB: GET /unsubscribe?sid=S1
+    WEB-->>User: Show confirmation modal ("Are you sure?")
 
-    User->>SUB: Confirm Unsubscribe
-    SUB->>DB: Set subscription status = removed
+    %% User confirms
+    User->>WEB: Click "Confirm Unsubscribe"
+    WEB->>SUB: POST /subscriptions/{S1}/unsubscribe
+    SUB->>DB: Set status = INACTIVE (soft removal)
     DB-->>SUB: OK
-    SUB-->>User: Show "Subscription removed" success alert
+    SUB-->>WEB: 200 OK
+    WEB-->>User: Show success alert ("Subscription removed")
+
+    %% Error Handling
+    alt Database error
+        SUB-->>WEB: 500 Internal Error
+        WEB-->>User: Show "Unsubscribe failed. Please try again later."
+    else Invalid or expired subscription ID
+        SUB-->>WEB: 404 Not Found
+        WEB-->>User: Show "Invalid or expired unsubscribe link."
+    end
+
 ```
 
 # **Subscribe via Confirmation Email (Double Opt-in)**
